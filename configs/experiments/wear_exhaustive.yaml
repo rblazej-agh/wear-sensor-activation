@@ -1,0 +1,18 @@
+defaults: ../default.yaml
+
+# Exhaustive sensor-placement sweep: all 15 non-empty subsets of the 4 body
+# locations (ra=right arm/wrist, rl=right leg, ll=left leg, la=left arm),
+# 18 LOSO splits each.
+
+data:
+  rate_hz: 50
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["cnn", "transformer", "whar:TINYHAR", "whar:DEEPCONV_LSTM"]
+  data.sensor_config: ["ra", "rl", "ll", "la", "ra+rl", "ra+ll", "ra+la", "rl+ll", "rl+la", "ll+la", "ra+rl+ll", "ra+rl+la", "ra+ll+la", "rl+ll+la", "ra+rl+ll+la"]
+  seed: [42]

@@ -1,0 +1,20 @@
+defaults: ../default.yaml
+
+# Fill grid (2026-12-29): single right-arm (ra) runs for the three models that
+# lack them (lstm, whar:LITEWAY, whar:TINIERHAR), 18 LOSO splits each = 54 runs.
+# Completes the Table 1 ra column and enables the ra->ra+rl paired step (Table 2).
+# Same protocol as wear_exhaustive.yaml (seed 42, 50 epochs, patience 10,
+# 4 s / 1 s windows, 50 Hz, clean data). Runner skips completed run_ids.
+
+data:
+  rate_hz: 50
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["lstm", "whar:LITEWAY", "whar:TINIERHAR"]
+  data.sensor_config: ["ra"]
+  seed: [42]

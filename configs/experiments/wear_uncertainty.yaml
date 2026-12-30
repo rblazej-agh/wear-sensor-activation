@@ -1,0 +1,20 @@
+defaults: ../default.yaml
+
+# MC-dropout uncertainty on the main sensor configs (20 stochastic forward passes
+# at test time). run_id differs from wear_main.yaml, so these are fresh runs.
+
+data:
+  sensor_config: ra+rl
+  rate_hz: 50
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+  mc_dropout: true
+  mc_samples: 20
+
+grid:
+  train.model: ["cnn", "transformer", "whar:TINYHAR"]
+  data.sensor_config: ["la", "ra+rl", "ra+rl+la", "ra+rl+ll+la"]
+  seed: [42]

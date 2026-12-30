@@ -1,0 +1,22 @@
+defaults: ../default.yaml
+
+# Fault impact on the 2-sensor config ra+rl (key failure modes only), to compute the
+# failure-aware expected gain of adding the third sensor (la).
+
+data:
+  rate_hz: 50
+  splits: null
+  sensor_config: ra+rl
+  faults_apply_to: [test]
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["cnn", "transformer", "whar:TINYHAR"]
+  data.faults:
+    - {type: gap, locations: [rl], window_prob: 0.5, gap_sec: 1.0}
+    - {type: dropout, locations: [rl], window_prob: 0.5}
+    - {type: swap, locations: [ra], with: [rl], window_prob: 1.0}
+  seed: [42]

@@ -1,0 +1,22 @@
+defaults: ../default.yaml
+
+# Main experiment, scoped from the exhaustive sweep (wear_exhaustive.yaml):
+#   la            = best single sensor (cnn 0.685 / transformer 0.692 / whar:TINYHAR 0.663)
+#   ra+rl         = best right-side pair (wrist+leg; cnn 0.774 / transformer 0.807)
+#   ra+rl+la      = best overall, optimal cardinality = 3 (cnn 0.821 / transformer 0.829 / whar:TINYHAR 0.841)
+#   ra+rl+ll+la   = all 4 locations, shows the cardinality-4 drop (cnn 0.784)
+# Models span categories: ultra-light edge (TINIERHAR), edge (TINYHAR, LITEWAY),
+# conv (cnn), rnn (lstm), attention (transformer), classic deep (DEEPCONV_LSTM).
+
+data:
+  rate_hz: 50
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["whar:TINIERHAR", "whar:TINYHAR", "whar:LITEWAY", "cnn", "lstm", "transformer", "whar:DEEPCONV_LSTM"]
+  data.sensor_config: ["la", "ra+rl", "ra+rl+la", "ra+rl+ll+la"]
+  seed: [42]

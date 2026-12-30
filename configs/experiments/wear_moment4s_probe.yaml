@@ -1,0 +1,32 @@
+defaults: ../default.yaml
+
+# PROBE (temporary): measures per-run wall time for MOMENT at 4s/1s windows.
+# 3 runs: one per model size, fold loso_1, sensor config ra only.
+# Writes to /tmp/moment_probe_results so results/ stays clean. Delete after use.
+
+results_dir: /tmp/moment_probe_results
+
+data:
+  sensor_config: ra
+  rate_hz: 50
+  splits: [1]
+  window_sec: 4.0
+  stride_sec: 1.0
+
+train:
+  model: moment
+  model_kwargs:
+    model_name: AutonLab/MOMENT-1-small
+    freeze_encoder: false
+    layout: bct
+  epochs: 10
+  patience: 3
+  batch_size: 32
+  lr: 0.0001
+  weight_decay: 0.01
+  num_workers: 8
+  amp: true
+  mc_dropout: false
+
+grid:
+  train.model_kwargs.model_name: ["AutonLab/MOMENT-1-small", "AutonLab/MOMENT-1-base", "AutonLab/MOMENT-1-large"]

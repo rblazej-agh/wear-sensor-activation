@@ -1,0 +1,21 @@
+defaults: ../default.yaml
+
+# Test-set (unseen s18-s23) MC-dropout uncertainty on the main sensor configs.
+
+results_dir: results_testset
+
+data:
+  rate_hz: 50
+  split_strategy: testset
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+  mc_dropout: true
+  mc_samples: 20
+
+grid:
+  train.model: ["cnn", "transformer"]
+  data.sensor_config: ["la", "ra+rl", "ra+rl+la", "ra+rl+ll+la"]
+  seed: [42]

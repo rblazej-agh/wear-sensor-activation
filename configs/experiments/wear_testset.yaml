@@ -1,0 +1,23 @@
+defaults: ../default.yaml
+
+# WEAR-paper-style protocol: LOSO CV over the 18 split subjects (wear_split_*.json,
+# used by all other experiments) for model selection, PLUS a final test on the pool of
+# unseen subjects s18-s23 (labels from annotations/60fps/wear_test_split_*.json).
+# train = 17 subjects, val = sbj_0 (wear_split_1.json), test = s18-s23.
+# Results go to results_testset/.
+
+results_dir: results_testset
+
+data:
+  rate_hz: 50
+  split_strategy: testset
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["whar:TINIERHAR", "whar:TINYHAR", "whar:LITEWAY", "cnn", "lstm", "transformer", "whar:DEEPCONV_LSTM"]
+  data.sensor_config: ["la", "ra+rl", "ra+rl+la", "ra+rl+ll+la"]
+  seed: [42]

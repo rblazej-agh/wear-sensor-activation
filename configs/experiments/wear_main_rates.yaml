@@ -1,0 +1,19 @@
+defaults: ../default.yaml
+
+# Rate ablation on the main sensor configs (50 Hz already covered by wear_main.yaml,
+# so here 10 and 25 Hz). 4 s windows at every rate -> 40 / 100 / 200 samples.
+
+data:
+  splits: null
+  window_sec: 4.0
+  stride_sec: 1.0
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["cnn", "transformer", "whar:TINYHAR"]
+  data.sensor_config: ["ra+rl", "ra+rl+la"]
+  data.rate_hz: [10, 25]
+  seed: [42]

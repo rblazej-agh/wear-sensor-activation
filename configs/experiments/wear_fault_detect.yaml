@@ -1,0 +1,25 @@
+defaults: ../default.yaml
+
+# Faulted runs with per-window fault-hit masks saved (data.save_fault_mask changes the
+# run_id, so these train fresh and predictions.npz contains fault_hit). Used by
+# scripts/failure_detection.py to compute AUROC of uncertainty as a failure detector.
+
+data:
+  rate_hz: 50
+  splits: null
+  sensor_config: ra+rl+la
+  faults_apply_to: [test]
+  save_fault_mask: true
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["cnn", "transformer"]
+  data.faults:
+    - {type: gap, locations: [rl], window_prob: 0.5, gap_sec: 1.0}
+    - {type: dropout, locations: [rl], window_prob: 0.5}
+    - {type: noise, locations: [rl], sigma: 0.5, window_prob: 1.0}
+    - {type: swap, locations: [ra], with: [rl], window_prob: 1.0}
+  seed: [42]

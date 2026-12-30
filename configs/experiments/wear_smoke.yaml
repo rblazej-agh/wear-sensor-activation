@@ -1,0 +1,15 @@
+defaults: ../default.yaml
+
+data:
+  sensor_config: armleg
+  rate_hz: 50
+  splits: [1, 2]
+
+train:
+  epochs: 3
+  patience: 3
+  batch_size: 256
+
+grid:
+  train.model: [tinierhar, cnn]
+  seed: [42]

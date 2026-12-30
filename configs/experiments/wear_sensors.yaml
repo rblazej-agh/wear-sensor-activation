@@ -1,0 +1,14 @@
+defaults: ../default.yaml
+
+data:
+  rate_hz: 50
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: [tinierhar, tinyhar, cnn, lstm, transformer]
+  data.sensor_config: [wrist, armleg, all]
+  seed: [42]

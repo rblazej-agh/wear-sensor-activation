@@ -1,0 +1,14 @@
+defaults: ../default.yaml
+
+data:
+  sensor_config: armleg
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: [cnn, lstm]
+  data.rate_hz: [10, 25, 50]
+  seed: [42]

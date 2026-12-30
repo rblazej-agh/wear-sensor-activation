@@ -1,0 +1,22 @@
+defaults: ../default.yaml
+
+# Test-set (unseen s18-s23) coverage for the remaining research questions:
+# rate ablation, injected faults, MC-dropout uncertainty. 50 Hz placement grid is in
+# wear_testset.yaml. Results go to results_testset/ (same dir, run.py skips done runs).
+
+results_dir: results_testset
+
+data:
+  rate_hz: 50
+  split_strategy: testset
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["cnn", "transformer", "whar:TINYHAR"]
+  data.sensor_config: ["ra+rl", "ra+rl+la"]
+  data.rate_hz: [10, 25]
+  seed: [42]

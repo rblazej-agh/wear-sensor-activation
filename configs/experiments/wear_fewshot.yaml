@@ -1,0 +1,22 @@
+defaults: ../default.yaml
+
+# Few-shot cross-user: train on k of the 17 training subjects, val = sbj_0,
+# test = unseen pool s18-s23 (same protocol as wear_testset.yaml).
+
+results_dir: results_fewshot
+
+data:
+  rate_hz: 50
+  split_strategy: fewshot
+  fewshot_k: 1
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  data.fewshot_k: [1, 2, 3, 5, 17]
+  train.model: ["cnn", "transformer", "whar:TINYHAR", "whar:TINIERHAR"]
+  data.sensor_config: ["ra", "ra+rl", "ra+rl+la"]
+  seed: [42]

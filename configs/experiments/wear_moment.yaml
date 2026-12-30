@@ -1,0 +1,32 @@
+defaults: ../default.yaml
+
+# MOMENT foundation models (various sizes) on WEAR.
+# Requires the HF weights to be downloaded (gated models: hf auth login first).
+# Set HARPIPE_DATA_ROOT to the WEAR dataset location.
+
+data:
+  sensor_config: ra+rl
+  rate_hz: 50
+  splits: null
+  window_sec: 10.0
+  stride_sec: 5.0
+
+train:
+  model: moment
+  model_kwargs:
+    model_name: AutonLab/MOMENT-1-base
+    freeze_encoder: false
+    layout: bct
+  epochs: 10
+  patience: 3
+  batch_size: 32
+  lr: 0.0001
+  weight_decay: 0.01
+  num_workers: 8
+  amp: true
+  mc_dropout: false
+
+grid:
+  train.model_kwargs.model_name: ["AutonLab/MOMENT-1-small", "AutonLab/MOMENT-1-base", "AutonLab/MOMENT-1-large"]
+  data.sensor_config: ["ra", "ra+rl", "ra+rl+la"]
+  seed: [42]

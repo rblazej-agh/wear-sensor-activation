@@ -1,0 +1,28 @@
+defaults: ../default.yaml
+
+# MOMENT-1-large with reduced batch for 12-16 GB GPUs (local RTX 4070 or small Athena nodes).
+
+data:
+  sensor_config: ra+rl
+  rate_hz: 50
+  splits: null
+  window_sec: 10.0
+  stride_sec: 5.0
+
+train:
+  model: moment
+  model_kwargs:
+    model_name: AutonLab/MOMENT-1-large
+    freeze_encoder: false
+    layout: bct
+  epochs: 10
+  patience: 3
+  batch_size: 8
+  lr: 0.00005
+  weight_decay: 0.01
+  num_workers: 4
+  amp: true
+
+grid:
+  data.sensor_config: ["ra", "ra+rl", "ra+rl+la"]
+  seed: [42]

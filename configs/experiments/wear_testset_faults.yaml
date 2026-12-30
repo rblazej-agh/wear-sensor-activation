@@ -1,0 +1,27 @@
+defaults: ../default.yaml
+
+# Test-set (unseen s18-s23) injected faults (ACQUIRE-mapped where applicable) + MC-dropout uncertainty.
+
+results_dir: results_testset
+
+data:
+  rate_hz: 50
+  split_strategy: testset
+  splits: null
+  sensor_config: ra+rl+la
+  faults_apply_to: [test]
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["cnn", "transformer"]
+  data.faults:
+    - {type: gap, locations: [rl], window_prob: 0.5, gap_sec: 1.0}
+    - {type: dropout, locations: [rl], window_prob: 0.5}
+    - {type: noise, locations: [rl], sigma: 0.5, window_prob: 1.0}
+    - {type: swap, locations: [ra], with: [rl], window_prob: 1.0}
+    - {type: rate_collapse, locations: [rl], before_frac: 0.5, window_prob: 1.0}
+    - {type: scale, locations: [rl], factor: 1.5, window_prob: 1.0}
+  seed: [42]

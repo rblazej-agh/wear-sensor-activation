@@ -1,0 +1,20 @@
+defaults: ../default.yaml
+
+# Benchmark-parity check vs HARena (teco-kit.github.io/whar-arena/): 2 s windows,
+# all sensors, 18 LOSO splits. Arena WEAR macro-F1 reference values are in
+# results/benchmark_wear_arena.csv.
+
+data:
+  rate_hz: 50
+  window_sec: 2.0
+  stride_sec: 1.0
+  sensor_config: all
+  splits: null
+
+train:
+  epochs: 50
+  patience: 10
+
+grid:
+  train.model: ["whar:TINYHAR", "whar:TINIERHAR", "whar:DEEPCONV_LSTM", "whar:CNN_HAR", "whar:LITEWAY", "cnn", "transformer"]
+  seed: [42]
