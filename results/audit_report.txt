@@ -1,0 +1,194 @@
+# DATA INTEGRITY AUDIT — WEAR sensor-activation HAR project (2026-12-29)
+
+Scope: verify that (a) all reported data is real (traces to genuine model outputs
+on genuine WEAR data), (b) no obsolete/legacy data or unmarked conditions
+contaminate the manuscript numbers, (c) no script can silently regenerate
+contaminated outputs.
+
+## 1. Data is real — VERIFIED
+- All 3,193 rows of results/summary.csv recompute EXACTLY from stored
+  predictions.npz (macro-F1 and NLL match to 1e-6; 0 mismatches, 0 missing run
+  dirs, 0 metrics.json mismatches). Script: scripts/data_integrity_audit.py.
+- WEAR raw data sane: per-subject row counts match split-file durations x 50 Hz
+  (within 2%); all 12 accelerometer channels present; label_id->label mapping
+  consistent across all 30/60 fps annotation files; sbj annotations agree
+  between 30 and 60 fps files.
+- Predictions are non-degenerate: logit std >= 1.36 everywhere; 18 classes
+  everywhere; label support balanced (~1,800-2,260 windows/class).
+- Duplicate re-runs (144 canonical cells) are bit-identical (max F1 diff
+  0.000000) — deterministic re-executions, safe to average.
+
+## 2. Manuscript numbers vs clean recomputation — VERIFIED (with 3 fixes applied)
+Verified exact (within rounding): Table 1 all cells incl. stds (TINIERHAR
+0.845±0.116, TINYHAR 0.841±0.104); fault table all 6 rows; detection AUROC
+ranges (dropout:rl@0.5 = 0.761–0.817, gap = 0.610–0.650, sample_dropout ≈ 0.50);
+energy numbers (best pair rl+la = 0.789; 10 Hz cnn 0.833 / TINYHAR 0.845;
+NLL singles 0.99–1.335 -> 0.812 at ra+rl+la); entropy/ECE ordering; MOMENT
+appendix numbers (0.717/0.754/0.746, fold std 0.055–0.066); test-set table;
+paired-stats table; p* thresholds.
+FIXED (were inaccurate):
+- Abstract + Conclusions: ra+rl+la range "0.82–0.85" -> "0.79–0.85" (lstm = 0.788).
+- Abstract + Results: singles "0.64–0.69" -> "0.51–0.69" (LITEWAY la = 0.506,
+  lstm la = 0.609).
+- Results: ra+rl range "0.77–0.81" -> "0.76–0.81" (lstm = 0.761).
+
+## 3. Issue found: sbj_9 left-leg sensor orientation anomaly (DATASET quirk)
+- sbj_9's ll channel has gravity along -x (mean -1.657 during jogging) vs
+  +1.18..+1.79 for all 17 other participants; ll z-std 1.044 vs 0.39–0.62 for
+  others. rl/ra/la of sbj_9 are normal. Unique outlier across all 18 subjects.
+- Effect: every ll-containing config collapses WHEN sbj_9 IS THE TEST SUBJECT
+  (fold loso_10): accuracy 0.02–0.26 vs 0.5–0.96 on all other folds; predictions
+  collapse to 1–2 classes. In other folds sbj_9 is in training (diluted 1/17).
+- Impact on paper claims (recomputed excluding loso_10):
+  * ll marginal gain roughly TRIPLES: cnn +0.017 -> +0.055, transformer
+    +0.015 -> +0.058, DeepConvLSTM +0.022 -> +0.061, TinyHAR +0.041 -> +0.069;
+    TinierHAR flips sign (-0.008 -> +0.020).
+  * "all four hurts" trend VANISHES: cnn -0.037 -> +0.001, transformer
+    -0.044 -> -0.002, TinyHAR -0.012 -> +0.010 (LITEWAY stays positive).
+  * Headline ra+rl+la numbers are NOT affected (no ll in that config; its
+    loso_10 accuracy is normal, 0.84 cnn).
+- DECISION NEEDED (see HANDOFF): (a) document in Limitations only, (b) exclude
+  loso_10 from ll-involving analyses and recompute, or (c) orientation-normalize
+  sbj_9's ll channel and re-run ll-containing grids (compute-heavy).
+- Note: sbj_1/sbj_5 show mild arm-orientation variation but their test folds are
+  NOT collapsed (sbj_5 is merely a hard subject) — no action needed.
+
+## 4. Unmarked conditions in the registry (provenance gaps, numerically harmless)
+- mc_dropout: 216 rows (cnn/transformer/TinyHAR x la, ra+rl, ra+rl+la, all4 x
+  18 folds) are MC-dropout training variants, indistinguishable in summary.csv.
+  MC vs plain F1 differs by at most ±0.002 (paired over folds); every manuscript
+  cell matches plain-only, MC-only, and averaged to <=0.001. No number changes
+  needed; recommend documenting or adding a column.
+- MOMENT size (small/base/large) exists only in run config.json
+  (train.model_kwargs.model_name), not in summary.csv. Appendix numbers verified
+  from run dirs.
+- Legacy rows in registry: 201 rows under lowercase model aliases
+  (tinierhar/tinyhar) and 202 canonical-model rows with legacy configs
+  (wrist/armleg/all), plus 4 epochs=3 rows. VERIFIED: legacy-alias rows never
+  use canonical configs, so canonical-config filters exclude them cleanly.
+
+## 5. Legacy contamination paths — CLOSED
+- Legacy-derived CSVs moved to results/_legacy/ (aggregated_full,
+  expected_gain_full, config_energy, expected_gain, failure_aware_activation,
+  marginal_gain_by_location, benchmark_*). Repo was already clean.
+- make_figures.py / make_combined.py Fig-7 blocks now read
+  expected_gain_clean.csv (previously read the quarantined legacy file — would
+  have regenerated the bad figure).
+- deep_analysis.py / decision_analysis.py carry LEGACY SCRIPT warnings
+  (decision_analysis.py implements the old eq.(1) and reads aggregated_full.csv).
+
+## 6. Remaining presentation inconsistencies (user decision)
+- Table 1 (tab:main) still contains MOMENT rows although the MOMENT comparison
+  moved to Appendix A (decision 5).
+- Table 1's single-sensor column is `ra` while the text quotes `la` as best
+  single; the `--` dashes (lstm/TinierHAR/LITEWAY) are the known `ra` gap.
+
+## 7. ADDENDUM 2026-12-29 — sbj_9 anomaly: literature check + option (b) implemented
+- Literature check: the anomaly is NOT documented in any source. WEAR paper
+  (IMWUT Vol 8 No 4 Art 175; arXiv:2304.05088), dataset site
+  (mariusbock.github.io/wear) and Bock's Siegen thesis all state the watches
+  "were placed by the researchers in a FIXED ORIENTATION on the left and right
+  wrists and ankles of each participant". No per-participant deviation, no
+  orientation normalization, no GitHub issues. The anomaly therefore
+  contradicts the stated acquisition protocol. (Caveat: thesis PDF not
+  full-text searchable with available tools.)
+- DECISION: option (b) — exclude fold loso_10 (test=sbj_9, verified via
+  wear_split_10.json Validation=sbj_9) from every statistic involving an
+  ll-containing configuration (n=17); non-ll statistics keep 18 folds.
+  Implemented in scripts/sbj9_exclusion.py; make_combined.py and
+  make_energy_figure.py patched with the same rule. Outputs:
+  results/sbj9_per_config_means.csv, *_excl_sbj9.csv (expected_gain,
+  paired_stats, location_interaction, marginal_gain), figures_pub/*_excl_sbj9.*.
+  Full-18 variants retained in the *_clean.csv files (gain_stats_clean.py).
+- Resulting changes (excl vs full-18): ll marginal gain -0.06..+0.04 ->
+  -0.01..+0.07; all-4 vs ra+rl+la paired cnn -0.037->+0.001, transformer
+  -0.044->-0.002, TINYHAR -0.012->+0.010, LITEWAY +0.023->+0.037 (p=0.002),
+  TinierHAR -0.008->+0.020 (p=0.080) — "all four hurts" vanishes, 3 vs 4
+  locations statistically tied; all-4 point estimates rise (cnn 0.784->0.822);
+  ll single means rise (cnn 0.643->0.677); TinyHAR best single flips la->ll
+  (0.664 vs 0.672). Manuscript updated throughout; compiles clean, 18 pages.
+
+## 8. ADDENDUM 2026-12-29 — sbj_9 sanity checks + NEW sbj_2 arm-swap finding
+- sbj_9 ll sanity checks (scripts/sbj9_sanity_checks.py, sbj9_forensics.py;
+  outputs results/sbj9_sanity_per_activity.csv, sbj9_sanity_subject_scan.csv):
+  x-axis inverted in 6/7 base activities (push-ups ambiguous, prone posture);
+  y also sign-flipped in all 7; z flips only in floor exercises (consistent
+  with a body-frame yaw rotation); ll x-mean negative in all 10 time deciles;
+  jogging magnitude preserved (2.245 g vs others 1.65-2.43) -> reorientation,
+  not sensor fault; sbj_9 ra/rl/la normal; best-fit transform = 180 deg
+  rotation about watch z (det=+1); limb-phase check inconclusive.
+- NEW: sbj_2 arm sensors appear LEFT-RIGHT SWAPPED. Swap test
+  (scripts/sbj2_swap_verify.py): sbj_2 ra matches others' LA consensus
+  (err 0.66 vs 2.35 own-side), sbj_2 la matches others' RA (0.54 vs 2.52);
+  sbj_1/sbj_5/sbj_9 arms same-side. Fold scan (results/fold_anomaly_scan.csv):
+  loso_3 (test=sbj_2, verified via wear_split_3.json) collapses arm-containing
+  configs, leg-only normal — cnn ra 0.356 vs 0.652 median, la 0.326 vs 0.728,
+  ra+rl+la 0.456 vs 0.875 (TINYHAR 0.640 vs 0.881). Headline 18-fold means
+  include this fold (cnn ra+rl+la excl loso_3 ~= 0.842 vs 0.821 reported).
+  Folds loso_5/6/11 (sbj_4/5/10) are globally low across ALL configs -> hard
+  subjects (natural variability), not sensor anomalies.
+- AUTHOR DECISION: document sbj_2 in Limitations only; NO exclusion, numbers
+  unchanged. Manuscript updated (Methods transparency sentence + Limitations
+  paragraph quoting 0.456 vs 0.875 and 0.821 -> ~=0.842); compiles clean,
+  18 pages. sbj_2 remains in training of other folds (1/17 dilution) and in
+  testset training data.
+
+## 9. ADDENDUM 2026-12-29 — other inertial catalogues + downsampling check
+(scripts/check_other_catalogues.py, output results/catalogue_checks.csv)
+- Anomaly prevalence: sbj_9 ll inversion and sbj_2 arm swap are PRESENT in the
+  authors' 10hz/ and 25hz/ copies (identical values) and in right_w/ and
+  right_w_and_a/ (sbj_2's right_arm matches the LEFT-arm consensus, err 0.024
+  vs 0.996). right_w is a bit-identical column copy of 50hz (corr 1.0000) ->
+  both anomalies are properties of the distributed source data, inherited by
+  every derivative catalogue; not pipeline artifacts.
+- Downsampling: our block-mean resample() vs authors' files, all 18 subjects
+  x 2 channels: 25hz r=0.994 (ra) / 0.978 (ll), RMSE 0.08/0.14 g; 10hz
+  r=0.935 / 0.880, RMSE 0.26/0.33 g; best lag 0 everywhere, row counts +-1.
+  Authors likely used anti-aliasing filtering; our 10hz ablation aliases more.
+  Rate conclusion verified only within our pipeline -> sentence added to
+  manuscript Limitations (author decision 2026-12-29).
+
+## 10. ADDENDUM 2026-12-29 — authors' downsampling method: documented vs empirical
+- Paper (arXiv:2304.05088 / IMWUT doi:10.1145/3699776) documents ONLY the 50 Hz
+  creation: watches run at ~48 Hz +-1 Hz, records evenly redistributed and
+  "resampled to have a sampling rate of 50 Hz via linear interpolation".
+  Repo code (mariusbock/wear, data_creation/utils.py create_synced_files):
+  resample('1ms').interpolate() then resample('20ms').first() — point
+  decimation, no anti-aliasing filter. The 25hz/10hz directories are NOT
+  mentioned in the paper, dataset website, or anywhere in the repo (no script,
+  no config; all author configs use sens_folder .../50hz, sampling_rate 50).
+- Empirical identification (scripts/identify_downsample_method.py): the authors'
+  25hz/10hz files are EXACT point decimation of the 50hz files (first sample of
+  each k-bin; r=1.00000, rmse=0.00000 for all tested subjects/channels).
+  Our block-mean differs (r=0.98-0.99 at 25hz, 0.88-0.94 at 10hz). Neither
+  method anti-aliases; block-mean arguably aliases less.
+- Manuscript Limitations sentence corrected accordingly (previously claimed
+  "anti-aliasing-filtered" authors' files — wrong); now states point decimation
+  verified bit-exact + cites the paper for the 50 Hz linear interpolation.
+  Compiles clean, 18 pages.
+
+## 11. ADDENDUM 2026-12-29 — does entropy detect the two natural anomalies? (mostly NO)
+(scripts/entropy_natural_faults.py; outputs results/entropy_natural_faults_folds.csv,
+results/entropy_natural_faults_auroc.csv; zero GPU, from stored per-window logits)
+- Window-level AUROC of entropy separating the affected fold's windows from all
+  other folds (same model/config), 3 models x up to 13 configs:
+  * loso_3 (sbj_2 arm swap): ~chance (0.42-0.73) for nearly all combos; one
+    exception: transformer ra+rl+la AUROC 0.939 (H 1.112 vs 0.193).
+  * loso_10 (sbj_9 ll inversion): moderate for transformer/TINYHAR ll-configs
+    (0.70-0.95, e.g. transformer rl+ll+la 0.945) but INVERTED for several cnn
+    ll-configs (rl+ll 0.305, ra+rl+ll 0.343 — entropy LOWER on the affected
+    fold: model collapses to 1-2 classes = confidently wrong); non-ll configs
+    also elevated (cnn rl 0.750) -> not specific to the anomaly.
+  * sham loso_6 (sbj_5, hard subject, no anomaly): comparable AUROCs (up to
+    0.78) -> fold-level entropy elevation reflects general subject difficulty,
+    not specifically sensor faults.
+- Within-fold error detection AUROC is high everywhere (0.6-0.9) including sham
+  and unaffected configs — generic uncertainty-error correlation, not fault
+  detection.
+- Interpretation: the paper's fault detection is window-level WITHIN a fold
+  (faulted vs clean windows of the same subject; injected faults hit a fraction
+  of windows). The natural anomalies affect ALL windows of the test subject
+  uniformly — no within-fold clean reference, cross-fold entropy confounded by
+  subject difficulty, and collapse-to-few-classes can lower entropy while being
+  wrong. Entropy therefore does NOT reliably flag these subject-level
+  orientation anomalies.
